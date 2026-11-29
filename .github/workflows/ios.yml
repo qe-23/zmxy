@@ -57,12 +57,17 @@ jobs:
       - name: Pack app
         if: always()
         run: |
-          if [ -d out/HelloJavascript.app ]; then
-            ditto -c -k --sequesterRsrc --keepParent out/HelloJavascript.app HelloJavascript.app.zip
+          APP=$(find out -maxdepth 1 -name "*.app" -print -quit)
+          if [ -n "$APP" ]; then
+            echo "app bundle: $APP"
+            ditto -c -k --sequesterRsrc --keepParent "$APP" HelloJavascript.app.zip
             ls -lh HelloJavascript.app.zip
-            file out/HelloJavascript.app/HelloJavascript || true
+            EXE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist" 2>/dev/null || echo "")
+            echo "executable: $EXE"
+            [ -n "$EXE" ] && file "$APP/$EXE" || true
           else
             echo "app bundle not produced"
+            ls -la out || true
           fi
 
       - name: Upload

@@ -1,0 +1,77 @@
+name: build-ios
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          sw_vers
+
+      - name: Build (HelloJavascript iOS, arm64, unsigned)
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p out
+          xcodebuild \
+            -project frameworks/runtime-src/proj.ios_mac/HelloJavascript.xcodeproj \
+            -target "HelloJavascript iOS" \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/out" \
+            GCC_TREAT_WARNINGS_AS_ERRORS=NO \
+            CLANG_WARN_DOCUMENTATION_COMMENTS=NO \
+            build 2>&1 | tee build.log
+
+      - name: Report result
+        if: always()
+        run: |
+          echo "=== tail of build.log ==="
+          tail -n 60 build.log || true
+          if grep -qE "\*\* BUILD (SUCCEEDED|FAILED) \*\*" build.log; then
+            grep -E "\*\* BUILD (SUCCEEDED|FAILED) \*\*" build.log
+          else
+            echo "no final verdict in log"
+          fi
+          ls -la out || true
+
+      - name: Pack app
+        if: always()
+        run: |
+          if [ -d out/HelloJavascript.app ]; then
+            ditto -c -k --sequesterRsrc --keepParent out/HelloJavascript.app HelloJavascript.app.zip
+            ls -lh HelloJavascript.app.zip
+            file out/HelloJavascript.app/HelloJavascript || true
+          else
+            echo "app bundle not produced"
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build
+          path: |
+            HelloJavascript.app.zip
+            build.log
+          if-no-files-found: warn
+          retention-days: 14

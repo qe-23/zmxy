@@ -1,0 +1,10 @@
+{
+  "init_cfg": {
+    "isLandscape": true,
+    "isWindowTop": false,
+    "name": "造梦西游4",
+    "width": 1600,
+    "height": 900,
+    "entry": "main.js"
+  }
+}

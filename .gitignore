@@ -1,0 +1,9 @@
+out/
+ddata/
+build.log
+*.xcuserdatad/
+*.xcworkspace/xcuserdata/
+.DS_Store
+DerivedData/
+*.ipa
+*.app.zip

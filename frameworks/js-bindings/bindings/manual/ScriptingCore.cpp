@@ -673,6 +673,10 @@ void registerDefaultClasses(JSContext* cx, JS::HandleObject global) {
     JS_DefineFunction(cx, global, "__restartVM", JSB_core_restartVM, 0, JSPROP_READONLY | JSPROP_PERMANENT | JSPROP_ENUMERATE );
     JS_DefineFunction(cx, global, "__cleanScript", JSB_cleanScript, 1, JSPROP_READONLY | JSPROP_PERMANENT);
     JS_DefineFunction(cx, global, "__isObjectValid", ScriptingCore::isObjectValid, 1, JSPROP_READONLY | JSPROP_PERMANENT);
+
+    // PC-only helpers. Their bodies live in the WIN32 block near the top of
+    // this file, so the bindings must be compiled out on iOS / Android.
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32 || CC_TARGET_PLATFORM == CC_PLATFORM_WP8 || CC_TARGET_PLATFORM == CC_PLATFORM_WINRT)
     JS_DefineFunction(cx, global, "__pcWriteLog", pcWriteLog, 1, JSPROP_READONLY | JSPROP_PERMANENT);
     JS_DefineFunction(cx, global, "__pcLsDump", pcLsDump, 0, JSPROP_READONLY | JSPROP_PERMANENT);
     JS_DefineFunction(cx, global, "__pcLsSet", pcLsSet, 2, JSPROP_READONLY | JSPROP_PERMANENT);
@@ -686,6 +690,7 @@ void registerDefaultClasses(JSContext* cx, JS::HandleObject global) {
     JS_DefineFunction(cx, global, "__pcSpawnRestart", pcSpawnRestart, 0, JSPROP_READONLY | JSPROP_PERMANENT);
     JS_DefineFunction(cx, global, "__pcQuit", pcQuit, 0, JSPROP_READONLY | JSPROP_PERMANENT);
     JS_DefineFunction(cx, global, "__pcRestartVM", pcRequestRestartVM, 0, JSPROP_READONLY | JSPROP_PERMANENT);
+#endif
 }
 
 static void sc_finalize(JSFreeOp *freeOp, JSObject *obj) {
@@ -1104,12 +1109,14 @@ void ScriptingCore::cleanup()
 
 void ScriptingCore::reportError(JSContext *cx, const char *message, JSErrorReport *report)
 {
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32 || CC_TARGET_PLATFORM == CC_PLATFORM_WP8 || CC_TARGET_PLATFORM == CC_PLATFORM_WINRT)
     char pcbuf[4096];
     snprintf(pcbuf, sizeof(pcbuf), "[JS-ERR] %s:%u: %s",
             report->filename ? report->filename : "<no filename>",
             (unsigned int) report->lineno,
             message ? message : "");
     pc_log_append(pcbuf);
+#endif
     js_log("%s:%u:%s\n",
             report->filename ? report->filename : "<no filename=\"filename\">",
             (unsigned int) report->lineno,

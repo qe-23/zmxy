@@ -1,0 +1,2 @@
+Placeholder so xcodebuild can copy the res folder reference.
+Real assets (1.1 GB) are injected locally by tools/assemble.py.
